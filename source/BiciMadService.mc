@@ -81,8 +81,8 @@ class BiciMadService {
                 "appPlatform"        => "Android",
                 "appPlatformVersion" => "Android 12",
                 "appVersion"         => "5.0.0",
-                "deviceId"           => "garmin-watch-001",
-                "deviceModel"        => "{}",
+                "deviceId"           => getApp().getDeviceId(),
+                "deviceModel"        => getApp().getDeviceModel(),
                 "language"           => "ES",
                 "latitude"           => "40.416775",
                 "longitude"          => "-3.703790"
@@ -151,8 +151,8 @@ class BiciMadService {
                 "appPlatform"         => "Android",
                 "appPlatformVersion"  => "Android 12",
                 "appVersion"          => "5.0.0",
-                "deviceId"            => "garmin-watch-001",
-                "deviceModel"         => "{}",
+                "deviceId"            => getApp().getDeviceId(),
+                "deviceModel"         => getApp().getDeviceModel(),
                 "language"            => "ES",
                 "latitude"            => "40.416775",
                 "longitude"           => "-3.703790"
@@ -260,8 +260,8 @@ class BiciMadService {
                 "appPlatform"        => "Android",
                 "appPlatformVersion" => "Android 12",
                 "appVersion"         => "5.0.0",
-                "deviceId"           => "garmin-watch-001",
-                "deviceModel"        => "{}",
+                "deviceId"           => getApp().getDeviceId(),
+                "deviceModel"        => getApp().getDeviceModel(),
                 "language"           => "ES",
                 "latitude"           => "40.416775",
                 "longitude"          => "-3.703790"
@@ -480,7 +480,7 @@ class BiciMadService {
                 "userId"      => userId,
                 "latitude"    => _lastLat.format("%.6f"),
                 "longitude"   => _lastLon.format("%.6f"),
-                "deviceId"    => "garmin-watch-001",
+                "deviceId"    => getApp().getDeviceId(),
                 "appName"     => "BiciMAD",
                 "appPlatform" => "Android",
                 "appVersion"  => "5.0.0",
@@ -545,11 +545,13 @@ class BiciMadService {
         }
 
         var params = {
-            "plate"  => _pendingPlate,
-            "token"  => token,
-            "userId" => userId,
-            "lat"    => _lastLat.format("%.6f"),
-            "lon"    => _lastLon.format("%.6f")
+            "plate"       => _pendingPlate,
+            "token"       => token,
+            "userId"      => userId,
+            "lat"         => _lastLat.format("%.6f"),
+            "lon"         => _lastLon.format("%.6f"),
+            "deviceId"    => getApp().getDeviceId(),
+            "deviceModel" => getApp().getDeviceModel()
         };
         var options = {
             :method       => Communications.HTTP_REQUEST_METHOD_GET,
@@ -561,13 +563,22 @@ class BiciMadService {
     function onUnlockResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
         if (_unlockCallback == null) { return; }
         invalidateUserSessionIfUnauthorized(responseCode);
-        if (responseCode == 200 && data != null && data instanceof Dictionary) {
-            var code = (data as Dictionary).get("code") as String?;
-            var desc = (data as Dictionary).get("description") as String?;
-            if (code != null && (code.equals("00") || code.equals("01"))) {
-                _unlockCallback.invoke(true, desc);
+        if (data != null && data instanceof Dictionary) {
+            var dict = data as Dictionary;
+            if (responseCode == 200) {
+                var code = dict.get("code") as String?;
+                var desc = dict.get("description") as String?;
+                if (code != null && (code.equals("00") || code.equals("01"))) {
+                    _unlockCallback.invoke(true, desc);
+                } else {
+                    _unlockCallback.invoke(false, desc);
+                }
             } else {
-                _unlockCallback.invoke(false, desc);
+                var errDesc = dict.get("error") as String?;
+                if (errDesc == null) {
+                    errDesc = dict.get("description") as String?;
+                }
+                _unlockCallback.invoke(false, errDesc);
             }
         } else {
             _unlockCallback.invoke(false, null);
@@ -605,9 +616,11 @@ class BiciMadService {
 
         // Via proxy (apiemtpay.emtmadrid.es is not reachable from Garmin directly)
         var params = {
-            "plate"  => _pendingCheckPlate,
-            "token"  => token,
-            "userId" => userId
+            "plate"       => _pendingCheckPlate,
+            "token"       => token,
+            "userId"      => userId,
+            "deviceId"    => getApp().getDeviceId(),
+            "deviceModel" => getApp().getDeviceModel()
         };
         var options = {
             :method       => Communications.HTTP_REQUEST_METHOD_GET,
@@ -710,5 +723,12 @@ class BiciMadService {
     // Distance from current saved position to the given coordinates
     function distanceFromUser(lat as Double, lon as Double) as Number {
         return calcDistance(_lastLat, _lastLon, lat, lon).toNumber();
+    }
+
+    // Update saved location (called before unlock to ensure fresh coordinates)
+    function updateLocation(lat as Double, lon as Double) as Void {
+        _lastLat = lat;
+        _lastLon = lon;
+        getApp().setLastLocation(lat, lon);
     }
 }

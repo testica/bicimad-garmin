@@ -226,7 +226,7 @@ app.get('/api/trips', async (req, res) => {
 //    fleet   = 1 (BiciMAD Classic) or 2 (BiciMAD Go)
 // ─────────────────────────────────────────────────────────────────────────
 app.get('/api/check', async (req, res) => {
-  const { plate, token, userId = '' } = req.query;
+  const { plate, token, userId = '', deviceId = 'garmin-watch', deviceModel = '' } = req.query;
   if (!plate || !token) return err(res, 'Missing plate or token');
 
   const chkRes  = await fetch(`${APIEMTPAY_BASE}/v1/checkresource/bicimad/${plate}/`, {
@@ -237,7 +237,8 @@ app.get('/api/check', async (req, res) => {
       'appPlatform':    'Android',
       'appVersion':     '5.0.0',
       'language':       'ES',
-      'deviceId':       'garmin-proxy',
+      'deviceId':       deviceId,
+      'deviceModel':    deviceModel,
       'Content-Type':   'application/octet-stream',
       'Accept-Charset': 'multipart/encrypted',
     },
@@ -283,7 +284,7 @@ app.get('/api/check', async (req, res) => {
 //  Response: { code, description, bike, docker }
 // ─────────────────────────────────────────────────────────────────────────
 app.get('/api/unlock', async (req, res) => {
-  const { plate, token, userId, lat = '40.4168', lon = '-3.7038' } = req.query;
+  const { plate, token, userId, lat = '40.4168', lon = '-3.7038', deviceId = 'garmin-watch', deviceModel = '' } = req.query;
   if (!plate || !token || !userId) return err(res, 'Missing plate, token or userId');
 
   // Step 1: verify the bike
@@ -291,7 +292,7 @@ app.get('/api/unlock', async (req, res) => {
     headers: {
       'accessToken': token, 'userId': userId,
       'appName': 'BiciMAD', 'appPlatform': 'Android', 'appVersion': '5.0.0',
-      'language': 'ES', 'deviceId': 'garmin-proxy',
+      'language': 'ES', 'deviceId': deviceId, 'deviceModel': deviceModel,
       'Content-Type': 'application/octet-stream', 'Accept-Charset': 'multipart/encrypted',
     },
   });
@@ -319,7 +320,8 @@ app.get('/api/unlock', async (req, res) => {
       'appPlatform': 'Android',
       'appVersion':  '5.0.0',
       'language':    'ES',
-      'deviceId':    'garmin-proxy',
+      'deviceId':    deviceId,
+      'deviceModel': deviceModel,
       'Content-Type': 'application/json',
     },
   });
@@ -362,8 +364,8 @@ function computeHashcode(bikeNumber, docker, lat, lon, userId, operatorId) {
   const rem1 = str.length % 8;
   if (rem1 !== 0) str += '#'.repeat(8 - rem1);
 
-  // First DES pass: encrypt with first 8 chars of userId → hex uppercase
-  const hex = desEcbEncrypt(str, userId.substring(0, 8)).toString('hex').toUpperCase();
+  // First DES pass: encrypt with first 8 chars of userId UPPERCASE → hex uppercase
+  const hex = desEcbEncrypt(str, userId.toUpperCase().substring(0, 8)).toString('hex').toUpperCase();
 
   // Prepend hash type and pad to multiple of 8
   let str2 = 'B' + hex;
