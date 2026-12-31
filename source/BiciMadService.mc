@@ -10,12 +10,12 @@ class BiciMadService {
 
     // -- Endpoints --
     private const URL_LOGIN         = "https://openapi.emtmadrid.es/v2/mobilitylabs/user/login/";
-    private const URL_PROXY         = "https://bicimad.garmin.land/api/stations";
+    private const URL_PROXY         = "https://bicimad.krono.land/api/stations";
     private const URL_BOOKING       = "https://apiemtpay.emtmadrid.es/v1/bicimad/booking/";
     private const URL_CHECK_PLATE   = "https://apiemtpay.emtmadrid.es/v1/checkresource/bicimad/";
-    private const URL_TRIPS         = "https://bicimad.garmin.land/api/trips";
-    private const URL_UNLOCK        = "https://bicimad.garmin.land/api/unlock";
-    private const URL_CHECK         = "https://bicimad.garmin.land/api/check";
+    private const URL_TRIPS         = "https://bicimad.krono.land/api/trips";
+    private const URL_UNLOCK        = "https://bicimad.krono.land/api/unlock";
+    private const URL_CHECK         = "https://bicimad.krono.land/api/check";
     private const TOKEN_REFRESH_SKEW as Long = 300l;
 
     // Last known user position (lat/lon) included in booking calls
@@ -327,7 +327,7 @@ class BiciMadService {
     }
 
     // =====================================================================
-    //  STATIONS — via bicimad.garmin.land proxy
+    //  STATIONS — via bicimad.krono.land proxy
     //  The watch first ensures a valid anonymous token, then calls the proxy.
     // =====================================================================
 
@@ -512,7 +512,7 @@ class BiciMadService {
     }
 
     // =====================================================================
-    //  UNLOCK BIKE BY PLATE (via bicimad.garmin.land proxy)
+    //  UNLOCK BIKE BY PLATE (via bicimad.krono.land proxy)
     //  The proxy computes the DES hashcode and calls sellTicket.
     // =====================================================================
 
